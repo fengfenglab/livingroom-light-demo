@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-ver="3">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>客厅 · 白天与夜晚光影对比</title>
+<style>
+  :root {
+    --bg: #f4f1ec;
+    --block: #e8e2d9;
+    --ink: #3a342e;
+    --accent: #8a7a6a;
+    --line: rgba(58,52,46,.16);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    height: 100dvh;
+    min-height: 100dvh;
+    font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 16px 16px;
+    overflow-x: hidden;
+  }
+  header { text-align: center; margin: 0 0 14px; }
+  h1 {
+    margin: 0;
+    font-weight: 500;
+    font-size: clamp(18px, 2.2vw, 28px);
+    letter-spacing: .18em;
+  }
+  .sub {
+    margin: 6px 0 0;
+    font-family: "PingFang SC", "Noto Sans SC", sans-serif;
+    font-size: 12px;
+    letter-spacing: .22em;
+    color: var(--accent);
+  }
+  .stage-wrap {
+    width: min(1120px, 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .compare {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2272 / 1760;
+    max-height: calc(100dvh - 176px);
+    max-width: calc((100dvh - 176px) * 2272 / 1760);
+    background: var(--block);
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: ew-resize;
+    box-shadow: 0 18px 40px rgba(58,52,46,.08);
+  }
+  .compare img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    pointer-events: none;
+    display: block;
+  }
+  .divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .divider::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    transform: translateX(-50%);
+    background: rgba(255,252,247,.92);
+    box-shadow: 0 0 0 1px rgba(58,52,46,.18);
+  }
+  .handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 42px;
+    height: 42px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: rgba(244,241,236,.94);
+    border: 1px solid rgba(138,122,106,.55);
+    box-shadow: 0 6px 16px rgba(58,52,46,.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+  }
+  .handle svg { width: 22px; height: 22px; display: block; }
+  .tag {
+    position: absolute;
+    top: 14px;
+    z-index: 4;
+    pointer-events: none;
+    font-family: "PingFang SC", "Noto Sans SC", sans-serif;
+    font-size: 12px;
+    letter-spacing: .16em;
+    color: #f7f3ee;
+    background: rgba(58,52,46,.42);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    padding: 6px 10px;
+    border-radius: 999px;
+    transition: opacity .25s ease;
+  }
+  .tag-day { left: 14px; }
+  .tag-night { right: 14px; }
+  .controls {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  button {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    font-family: "PingFang SC", "Noto Sans SC", sans-serif;
+    font-size: 13px;
+    letter-spacing: .12em;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  button.active, button:hover { background: var(--block); border-color: rgba(138,122,106,.45); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 520px) {
+    body { padding: 12px 10px 16px; justify-content: flex-start; }
+    header { margin-bottom: 10px; }
+    .compare { max-height: calc(100dvh - 150px); max-width: calc((100dvh - 150px) * 2272 / 1760); }
+    .handle { width: 36px; height: 36px; }
+    .tag { font-size: 11px; top: 10px; padding: 5px 8px; }
+    .tag-day { left: 10px; }
+    .tag-night { right: 10px; }
+    button { font-size: 12px; padding: 7px 11px; }
+  }
+
+  .compare, .compare * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body { min-height: 100vh; min-height: 100dvh; height: auto; }
+  #night {
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 1;
+  }
+  .day-clip {
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 50%;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 2;
+  }
+  #day {
+    position: absolute;
+    top: 0; left: 0; right: auto; bottom: auto;
+    height: 100%;
+    max-width: none;
+    display: block;
+    pointer-events: none;
+    object-fit: cover;
+    object-position: center;
+  }
+  #scrubber {
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    z-index: 10;
+    cursor: ew-resize;
+    -webkit-appearance: none;
+    appearance: none;
+    touch-action: pan-y;
+    background: transparent;
+    font-size: 16px;
+  }
+  #scrubber::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    border: 0;
+  }
+  #scrubber::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 64px;
+    height: 100%;
+    height: 100vh;
+    margin-top: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+  #scrubber::-moz-range-track { width: 100%; height: 100%; background: transparent; border: 0; }
+  #scrubber::-moz-range-thumb { width: 64px; height: 100vh; border: 0; background: transparent; }
+  .fine {
+    width: 100%;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    padding: 0 4px;
+  }
+  .mini-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    cursor: ew-resize;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mini-slider::-webkit-slider-runnable-track {
+    height: 2px;
+    background: #cfc5b8;
+    border-radius: 2px;
+  }
+  .mini-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin-top: -10px;
+    border: 1px solid rgba(138,122,106,.65);
+    border-radius: 50%;
+    background: #f4f1ec;
+    box-shadow: 0 2px 6px rgba(58,52,46,.12);
+  }
+  .mini-slider::-moz-range-track { height: 2px; background: #cfc5b8; border-radius: 2px; }
+  .mini-slider::-moz-range-thumb { width: 20px; height: 20px; border: 1px solid rgba(138,122,106,.65); border-radius: 50%; background: #f4f1ec; }
+  input:focus { outline: none; }
+  .mini-slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .version {
+    position: fixed;
+    right: 8px;
+    bottom: 5px;
+    font-family: sans-serif;
+    font-size: 10px;
+    line-height: 1;
+    color: rgba(138,122,106,.65);
+    pointer-events: none;
+  }
+
+  .compare {
+    flex-shrink: 0;
+    max-height: calc((100vw - 32px) * 1760 / 2272);
+    max-height: none;
+    max-width: calc((100vh - 216px) * 2272 / 1760);
+    max-width: calc((100dvh - 216px) * 2272 / 1760);
+    max-height: calc(100dvh - 216px);
+  }
+  header, .fine, .controls { flex-shrink: 0; }
+  @media (max-width: 520px) {
+    .compare {
+      max-width: calc((100vh - 190px) * 2272 / 1760);
+      max-width: calc((100dvh - 190px) * 2272 / 1760);
+      max-height: calc(100dvh - 190px);
+    }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>客厅光影</h1>
+    <p class="sub">白天 · 夜晚</p>
+  </header>
+  <div class="stage-wrap">
+    <div class="compare" id="compare">
+      <img id="night" src="night.jpg" alt="夜晚客厅效果图" draggable="false">
+      <div class="day-clip" id="dayClip">
+        <img id="day" src="day.jpg" alt="白天客厅效果图" draggable="false">
+      </div>
+      <div class="divider" id="divider">
+        <div class="handle" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 7 L4.5 12 L9 17"/>
+            <path d="M15 7 L19.5 12 L15 17"/>
+          </svg>
+        </div>
+      </div>
+      <div class="tag tag-day" id="tagDay">白天 · DAY</div>
+      <div class="tag tag-night" id="tagNight">夜晚 · NIGHT</div>
+      <input type="range" id="scrubber" min="0" max="100" step="0.1" value="50" aria-label="拖动对比白天与夜晚">
+    </div>
+    <div class="fine" id="fine">
+      <input type="range" class="mini-slider" id="miniSlider" min="0" max="100" step="0.1" value="50" aria-label="微调白天与夜晚对比">
+    </div>
+    <div class="controls">
+      <button type="button" data-pos="100" id="btnDay">白天</button>
+      <button type="button" data-pos="50" id="btnMid" class="active">50% 对比</button>
+      <button type="button" data-pos="0" id="btnNight">夜晚</button>
+      <button type="button" id="btnAuto">自动演示</button>
+    </div>
+  </div>
+<script>
+(function () {
+  var box = document.getElementById('compare');
+  var day = document.getElementById('day');
+  var dayClip = document.getElementById('dayClip');
+  var divider = document.getElementById('divider');
+  var tagDay = document.getElementById('tagDay');
+  var tagNight = document.getElementById('tagNight');
+  var btnAuto = document.getElementById('btnAuto');
+  var scrubber = document.getElementById('scrubber');
+  var mini = document.getElementById('miniSlider');
+  var fine = document.getElementById('fine');
+  var buttons = document.querySelectorAll('.controls button[data-pos]');
+
+  var pos = 50;
+  var auto = false;
+  var raf = 0;
+  var autoStart = 0;
+  var gesture = null;
+  var thumbStyle = document.createElement('style');
+  document.head.appendChild(thumbStyle);
+  var lastTouchEnd = -1000;
+  var frame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function (cb) { return window.setTimeout(function () { cb(now()); }, 16); };
+  var cancel = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || function (id) { window.clearTimeout(id); };
+
+  function now() { return window.performance && performance.now ? performance.now() : Date.now(); }
+  function clamp(v) { return Math.max(0, Math.min(100, v)); }
+
+  function resize() {
+    var w = box.getBoundingClientRect().width || box.clientWidth;
+    if (w > 0) {
+      day.style.width = w + 'px';
+      fine.style.width = w + 'px';
+      var h = box.getBoundingClientRect().height;
+      thumbStyle.textContent = '#scrubber::-webkit-slider-thumb{height:' + h + 'px;}';
+    }
+  }
+
+  function render(source) {
+    dayClip.style.width = pos + '%';
+    divider.style.left = pos + '%';
+    var value = String(Math.round(pos * 10) / 10);
+    if (source !== scrubber && scrubber.value !== value) scrubber.value = value;
+    if (source !== mini && mini.value !== value) mini.value = value;
+    scrubber.setAttribute('aria-valuetext', '白天 ' + Math.round(pos) + '%');
+    mini.setAttribute('aria-valuetext', '白天 ' + Math.round(pos) + '%');
+    tagDay.style.opacity = pos < 16 ? '0' : '1';
+    tagNight.style.opacity = pos > 84 ? '0' : '1';
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].classList.toggle('active', !auto && Math.abs(pos - Number(buttons[i].getAttribute('data-pos'))) < 0.6);
+    }
+  }
+
+  function setPos(v, fromUser, source) {
+    if (isNaN(v)) return;
+    if (fromUser) stopAuto();
+    pos = clamp(v);
+    render(source);
+  }
+
+  function stopAuto() {
+    if (!auto) return;
+    auto = false;
+    cancel(raf);
+    btnAuto.textContent = '自动演示';
+    btnAuto.classList.remove('active');
+    render();
+  }
+
+  function tick(t) {
+    if (!auto) return;
+    var elapsed = ((typeof t === 'number' ? t : now()) - autoStart) / 1000;
+    if (elapsed < 0) elapsed = 0;
+    var phase = (elapsed % 8) / 8;
+    var tri = phase < 0.5 ? phase * 2 : (1 - phase) * 2;
+    var eased = 0.5 - 0.5 * Math.cos(tri * Math.PI);
+    pos = 4 + eased * 92;
+    render();
+    raf = frame(tick);
+  }
+
+  function startAuto() {
+    auto = true;
+    autoStart = now();
+    btnAuto.textContent = '停止演示';
+    btnAuto.classList.add('active');
+    render();
+    raf = frame(tick);
+  }
+
+  function fromX(x) {
+    var r = box.getBoundingClientRect();
+    return r.width ? clamp((x - r.left) / r.width * 100) : pos;
+  }
+
+  function fromMini(x) {
+    var r = mini.getBoundingClientRect();
+    var usable = r.width - 22;
+    return usable > 0 ? clamp((x - r.left - 11) / usable * 100) : pos;
+  }
+
+  [scrubber, mini].forEach(function (input) {
+    function sync() {
+      // During a horizontal touch gesture on the image, finger coordinates
+      // take priority so a wide native thumb cannot offset the divider.
+      if (input === scrubber && gesture && gesture.mode === 'horizontal') {
+        scrubber.value = String(Math.round(pos * 10) / 10);
+        return;
+      }
+      if (input === scrubber && gesture && gesture.mode === 'vertical') {
+        scrubber.value = String(Math.round(pos * 10) / 10);
+        return;
+      }
+      if (input === scrubber && !gesture && touchControlled && now() - lastTouchEnd < 500) {
+        scrubber.value = String(Math.round(pos * 10) / 10);
+        return;
+      }
+      setPos(parseFloat(input.value), true, input);
+    }
+    input.addEventListener('input', sync);
+    input.addEventListener('change', sync);
+    ['touchstart', 'pointerdown', 'mousedown', 'keydown'].forEach(function (type) {
+      input.addEventListener(type, function (e) {
+        stopAuto();
+        if (type === 'keydown' || (type !== 'touchstart' && !gesture && now() - lastTouchEnd >= 500)) {
+          touchControlled = false;
+        }
+      }, { passive: true });
+    });
+  });
+
+  // Passive fallback: never cancel the browser's native touch handling.
+  var touchControlled = false;
+  function findTouch(list, id) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].identifier === id) return list[i];
+    }
+    return null;
+  }
+
+  box.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) {
+      gesture = null;
+      return;
+    }
+    var t = e.touches[0];
+    touchControlled = false;
+    stopAuto();
+    gesture = { id: t.identifier, x: t.clientX, y: t.clientY, mode: 'pending', start: pos };
+  }, { passive: true });
+
+  box.addEventListener('touchmove', function (e) {
+    if (!gesture) return;
+    var t = findTouch(e.touches, gesture.id);
+    if (!t) return;
+    var dx = Math.abs(t.clientX - gesture.x);
+    var dy = Math.abs(t.clientY - gesture.y);
+    if (gesture.mode === 'pending') {
+      if (dx < 3 && dy < 3) return;
+      gesture.mode = dx >= dy ? 'horizontal' : 'vertical';
+      if (gesture.mode === 'vertical') setPos(gesture.start, false);
+    }
+    if (gesture.mode === 'horizontal') {
+      touchControlled = true;
+      setPos(fromX(t.clientX), true);
+    }
+  }, { passive: true });
+
+  function endTouch(e) {
+    if (!gesture) return;
+    var t = findTouch(e.changedTouches, gesture.id);
+    if (!t) return;
+    if (e.type === 'touchend') {
+      if (gesture.mode === 'horizontal') {
+        touchControlled = true;
+        setPos(fromX(t.clientX), true);
+      } else if (gesture.mode === 'pending') {
+        touchControlled = true;
+        setPos(fromX(t.clientX), true);
+      }
+    }
+    gesture = null;
+    lastTouchEnd = now();
+  }
+  box.addEventListener('touchend', endTouch, { passive: true });
+  box.addEventListener('touchcancel', endTouch, { passive: true });
+
+  var miniTap = null;
+  mini.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) { miniTap = null; return; }
+    var t = e.touches[0];
+    miniTap = { id: t.identifier, x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  mini.addEventListener('touchmove', function (e) {
+    if (!miniTap) return;
+    var t = findTouch(e.touches, miniTap.id);
+    if (t && (Math.abs(t.clientX - miniTap.x) > 8 || Math.abs(t.clientY - miniTap.y) > 8)) miniTap = null;
+  }, { passive: true });
+  mini.addEventListener('touchend', function (e) {
+    if (!miniTap) return;
+    var t = findTouch(e.changedTouches, miniTap.id);
+    miniTap = null;
+    if (t) setPos(fromMini(t.clientX), true);
+  }, { passive: true });
+  mini.addEventListener('touchcancel', function () { miniTap = null; }, { passive: true });
+
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener('click', function () {
+      touchControlled = false;
+      setPos(Number(this.getAttribute('data-pos')), true);
+    });
+  }
+  btnAuto.addEventListener('click', function () {
+    touchControlled = false;
+    if (auto) stopAuto(); else startAuto();
+  });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', resize);
+  window.addEventListener('pageshow', function () { resize(); render(); });
+  if (window.ResizeObserver) {
+    var observer = new ResizeObserver(resize);
+    observer.observe(box);
+  }
+  resize();
+  render();
+})();
+</script>
+<span class="version" id="version">v3</span>
+</body>
+</html>
